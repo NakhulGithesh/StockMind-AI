@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: stockmind
+      POSTGRES_PASSWORD: stockmind
+      POSTGRES_DB: stockmind
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  backend:
+    build: ./backend
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://stockmind:stockmind@postgres:5432/stockmind
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: your-secret-key
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+  ml-api:
+    build: ./ml-ai
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./ml-ai:/app
+
+volumes:
+  postgres_data:
+  redis_data:
